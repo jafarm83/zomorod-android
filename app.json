@@ -2,14 +2,29 @@
   "expo": {
     "name": "زمرد",
     "slug": "zomorod",
-    "version": "1.0.1",
+    "version": "2.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "scheme": "zomorod",
+    "plugins": [
+      "expo-secure-store",
+      "expo-font",
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "زمرد فقط هنگام فعال بودن مسیر ارسال، برای نمایش موقعیت تقریبی پیک به مشتری از موقعیت استفاده می‌کند.",
+          "locationWhenInUsePermission": "برای نمایش موقعیت پیک در زمان ارسال، اجازه دسترسی به موقعیت مکانی لازم است.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      "expo-sharing"
+    ],
     "android": {
       "package": "com.zomorodegg.app",
-      "versionCode": 2,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#075b35"
@@ -17,10 +32,6 @@
     },
     "extra": {
       "apiBaseUrl": "https://zomorodegg.com"
-    },
-    "plugins": [
-      "expo-secure-store",
-      "expo-font"
-    ]
+    }
   }
 }

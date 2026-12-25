@@ -26,28 +26,28 @@ jobs:
       ANDROID_NDK_VERSION: "28.2.13676358"
 
     steps:
-      # 1. دریافت سورس
+      # 1. Ø¯Ø±ÛŒØ§ÙØª Ø³ÙˆØ±Ø³
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      # 2. نصب Node.js
+      # 2. Ù†ØµØ¨ Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: "22.13.0"
 
-      # 3. نصب Java
+      # 3. Ù†ØµØ¨ Java
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
 
-      # 4. آماده‌سازی Android SDK
+      # 4. Ø¢Ù…Ø§Ø¯Ù‡â€ŒØ³Ø§Ø²ÛŒ Android SDK
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      # 5. نصب بسته‌های ضروری Android
+      # 5. Ù†ØµØ¨ Ø¨Ø³ØªÙ‡â€ŒÙ‡Ø§ÛŒ Ø¶Ø±ÙˆØ±ÛŒ Android
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses
@@ -79,7 +79,7 @@ jobs:
 
           test -f "$PLATFORM_DIR/android-37/android.jar"
 
-      # 6. بررسی محیط
+      # 6. Ø¨Ø±Ø±Ø³ÛŒ Ù…Ø­ÛŒØ·
       - name: Verify build environment
         run: |
           node --version
@@ -91,7 +91,7 @@ jobs:
           test -d "$ANDROID_HOME/build-tools/37.0.0"
           test -d "$ANDROID_HOME/ndk/28.2.13676358"
 
-      # 7. کش Gradle
+      # 7. Ú©Ø´ Gradle
       - name: Cache Gradle
         uses: actions/cache@v6
         with:
@@ -102,40 +102,42 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
 
-      # 8. نصب وابستگی‌های پروژه
+      # 8. Ù†ØµØ¨ ÙˆØ§Ø¨Ø³ØªÚ¯ÛŒâ€ŒÙ‡Ø§ÛŒ Ù¾Ø±ÙˆÚ˜Ù‡
       - name: Install JavaScript dependencies
         run: |
           npm install --no-audit --no-fund
 
-      # 9. هماهنگ‌سازی نسخه‌های Expo و React Native
+      # 9. Ù‡Ù…Ø§Ù‡Ù†Ú¯â€ŒØ³Ø§Ø²ÛŒ Ù†Ø³Ø®Ù‡â€ŒÙ‡Ø§ÛŒ Expo Ùˆ React Native
       - name: Align Expo dependencies
         run: |
           npx expo install react react-native react-native-safe-area-context @react-native-async-storage/async-storage expo-secure-store
           npx expo install --fix
 
-      # 10. بررسی سلامت پروژه
+      # 10. Ø¨Ø±Ø±Ø³ÛŒ Ø³Ù„Ø§Ù…Øª Ù¾Ø±ÙˆÚ˜Ù‡
+      - name: Install Zomorod native modules
+        run: npx expo install expo-font expo-symbols expo-device expo-notifications expo-print expo-sharing expo-location expo-secure-store
       - name: Expo Doctor
         run: |
           npx expo-doctor
 
-      # 11. بررسی تنظیمات Expo
+      # 11. Ø¨Ø±Ø±Ø³ÛŒ ØªÙ†Ø¸ÛŒÙ…Ø§Øª Expo
       - name: Validate Expo configuration
         run: |
           npx expo config --type public
 
-      # 12. تولید پروژه Native اندروید
+      # 12. ØªÙˆÙ„ÛŒØ¯ Ù¾Ø±ÙˆÚ˜Ù‡ Native Ø§Ù†Ø¯Ø±ÙˆÛŒØ¯
       - name: Generate Android project
         run: |
           npx expo prebuild --platform android --clean
 
-      # 13. بررسی تنظیمات NDK در پروژه
+      # 13. Ø¨Ø±Ø±Ø³ÛŒ ØªÙ†Ø¸ÛŒÙ…Ø§Øª NDK Ø¯Ø± Ù¾Ø±ÙˆÚ˜Ù‡
       - name: Verify Android project
         run: |
           test -f android/gradlew
           grep -R "28.2.13676358" android || true
           chmod +x android/gradlew
 
-      # 14. ساخت APK مستقل Release
+      # 14. Ø³Ø§Ø®Øª APK Ù…Ø³ØªÙ‚Ù„ Release
       - name: Build standalone Release APK
         working-directory: android
         run: |
@@ -145,7 +147,7 @@ jobs:
             --stacktrace \
             :app:assembleRelease
 
-      # 15. بررسی فایل APK
+      # 15. Ø¨Ø±Ø±Ø³ÛŒ ÙØ§ÛŒÙ„ APK
       - name: Verify APK output
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
@@ -158,7 +160,7 @@ jobs:
           echo "APK generated successfully."
           ls -lh "$APK"
 
-      # 16. بررسی وجود JavaScript Bundle
+      # 16. Ø¨Ø±Ø±Ø³ÛŒ ÙˆØ¬ÙˆØ¯ JavaScript Bundle
       - name: Verify embedded JavaScript bundle
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
@@ -172,14 +174,14 @@ jobs:
 
           echo "JavaScript bundle found."
 
-      # 17. بررسی امضای APK
+      # 17. Ø¨Ø±Ø±Ø³ÛŒ Ø§Ù…Ø¶Ø§ÛŒ APK
       - name: Verify APK signature
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
 
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$APK"
 
-      # 18. اطلاعات فایل
+      # 18. Ø§Ø·Ù„Ø§Ø¹Ø§Øª ÙØ§ÛŒÙ„
       - name: Generate build information
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
@@ -190,7 +192,7 @@ jobs:
           echo "Package: com.zomorodegg.app" >> build-info.txt
           sha256sum "$APK" >> build-info.txt
 
-      # 19. تحویل APK
+      # 19. ØªØ­ÙˆÛŒÙ„ APK
       - name: Upload standalone APK
         uses: actions/upload-artifact@v7
         with:
