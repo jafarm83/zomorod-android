@@ -10,7 +10,7 @@
     "build:apk": "expo prebuild --platform android --clean && cd android && ./gradlew --no-daemon assembleDebug"
   },
   "dependencies": {
-    "expo": "~58.0.0"
+    "expo": "~58.1.5"
   },
   "engines": {
     "node": ">=22.13.0"
