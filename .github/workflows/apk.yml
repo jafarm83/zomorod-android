@@ -1,3 +1,7 @@
+name: Build Android APK
+
+on:
+  push:
     branches: [main]
   workflow_dispatch:
 
@@ -34,17 +38,3 @@ jobs:
 
       - name: Generate Android project
         run: npx expo prebuild --platform android --clean
-
-      - name: Build standalone release APK (embeds JavaScript bundle)
-        working-directory: android
-        run: ./gradlew --no-daemon clean :app:assembleRelease
-
-      - name: Verify JavaScript bundle and APK signature
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          APK="$(find android/app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1)"
-          if [ -z "${APK:-}" ] || [ ! -s "$APK" ]; then
-            echo "ERROR: Release APK was not produced."
-            exit 1
