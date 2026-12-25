@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "زمرد",
+    "slug": "zomorod",
+    "version": "1.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "scheme": "zomorod",
+    "android": {
+      "package": "com.zomorodegg.app",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#075b35"
+      }
+    },
+    "extra": {
+      "apiBaseUrl": "https://zomorodegg.com"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "zomorod-mobile",
+  "version": "1.0.1",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "prebuild:android": "expo prebuild --platform android --clean",
+    "build:apk": "expo prebuild --platform android --clean && cd android && ./gradlew --no-daemon assembleDebug"
+  },
+  "dependencies": {
+    "expo": "~58.0.0"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
