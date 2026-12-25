@@ -17,6 +17,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import app from './app.json';
+import { SymbolView } from 'expo-symbols';
 
 const BASE = String(app.expo.extra?.apiBaseUrl || 'https://zomorodegg.com').replace(/\/$/, '');
 const ACCESS_KEY = 'zomorod.auth.access.v1';
@@ -210,6 +211,27 @@ const Input = props => (
   />
 );
 
+const TAB_SYMBOLS = {
+  home: { ios: 'house.fill', android: 'home', web: 'home' },
+  cart: { ios: 'cart.fill', android: 'shopping_cart', web: 'shopping_cart' },
+  orders: { ios: 'shippingbox.fill', android: 'receipt_long', web: 'receipt_long' },
+  account: { ios: 'person.crop.circle.fill', android: 'account_circle', web: 'account_circle' },
+};
+
+const TAB_LABELS = {
+  home: 'Ø®Ø§Ù†Ù‡',
+  cart: 'Ø³Ø¨Ø¯ Ø®Ø±ÛŒØ¯',
+  orders: 'Ø³ÙØ§Ø±Ø´',
+  account: 'Ø­Ø³Ø§Ø¨ Ù…Ù†',
+};
+
+function getTabKind(key) {
+  const value = String(key || '').toLowerCase();
+  if (value === 'home' || value.includes('home') || value.includes('Ø®Ø§Ù†Ù‡')) return 'home';
+  if (value === 'cart' || value.includes('cart') || value.includes('basket') || value.includes('Ø³Ø¨Ø¯')) return 'cart';
+  if (value === 'orders' || value.includes('order') || value.includes('Ø³ÙØ§Ø±Ø´')) return 'orders';
+  return 'account';
+}
 function Login({ onDone }) {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -366,6 +388,10 @@ function Main() {
   }
 
   const rows = products.filter(product => cart[product.id]);
+  const cartCount = rows.reduce(
+    (total, product) => total + Math.max(0, Number(cart[product.id]) || 0),
+    0,
+  );
   const visibleProducts = products.filter(product =>
     (!category || product.category === category) && String(product.title || '').toLowerCase().includes(query.toLowerCase()),
   );
@@ -529,12 +555,97 @@ function Main() {
         {body}
         {!!message && tab !== 'cart' && <T s={{ color: '#a33', marginTop: 8 }}>{message}</T>}
       </ScrollView>
-      <View style={{ flexDirection: 'row-reverse', backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#e5ece6' }}>
-        {tabs.map(key => (
-          <Pressable key={key} onPress={() => { setTab(key); setMessage(''); }} style={{ flex: 1, paddingVertical: 14 }}>
-            <T s={{ textAlign: 'center', color: tab === key ? ui.primary : '#617266', fontWeight: tab === key ? 'bold' : 'normal' }}>{ui.tabs[key]}</T>
-          </Pressable>
-        ))}
+      <View
+        style={{
+          flexDirection: 'row-reverse',
+          backgroundColor: '#fff',
+          borderTopWidth: 1,
+          borderTopColor: '#e5ece6',
+          paddingHorizontal: 6,
+          paddingTop: 7,
+          paddingBottom: Platform.OS === 'android' ? 8 : 6,
+          shadowColor: '#153b26',
+          shadowOffset: { width: 0, height: -3 },
+          shadowOpacity: 0.06,
+          shadowRadius: 8,
+          elevation: 12,
+        }}
+      >
+        {tabs.map(key => {
+          const kind = getTabKind(key);
+          const selected = tab === key;
+          const tint = selected ? (ui.primary || '#075b35') : '#74847a';
+          const label = TAB_LABELS[kind] || ui.tabs[key] || String(key);
+
+          return (
+            <Pressable
+              key={key}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected }}
+              onPress={() => { setTab(key); setMessage(''); }}
+              style={({ pressed }) => ({
+                flex: 1,
+                minWidth: 0,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingVertical: 2,
+                opacity: pressed ? 0.72 : 1,
+              })}
+            >
+              <View
+                style={{
+                  width: 58,
+                  height: 34,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: 18,
+                  backgroundColor: selected ? '#eaf4ed' : 'transparent',
+                  marginBottom: 3,
+                }}
+              >
+                <SymbolView
+                  name={TAB_SYMBOLS[kind]}
+                  size={23}
+                  tintColor={tint}
+                />
+                {kind === 'cart' && cartCount > 0 && (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: -3,
+                      right: 2,
+                      minWidth: 18,
+                      height: 18,
+                      paddingHorizontal: 3,
+                      borderRadius: 9,
+                      backgroundColor: '#d94841',
+                      borderWidth: 2,
+                      borderColor: '#fff',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={{ color: '#fff', fontSize: 9, fontWeight: '700', textAlign: 'center' }}>
+                      {cartCount > 99 ? 'Û¹Û¹+' : cartCount.toLocaleString('fa-IR')}
+                    </Text>
+                  </View>
+                )}
+              </View>
+              <T
+                numberOfLines={1}
+                s={{
+                  textAlign: 'center',
+                  fontSize: 11,
+                  color: selected ? (ui.primary || '#075b35') : '#617266',
+                  fontWeight: selected ? 'bold' : 'normal',
+                }}
+              >
+                {label}
+              </T>
+            </Pressable>
+          );
+        })}
       </View>
     </SafeAreaView>
   );
