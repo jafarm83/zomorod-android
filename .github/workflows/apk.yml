@@ -45,7 +45,7 @@ jobs:
 
       # 4. آماده‌سازی Android SDK
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       # 5. نصب بسته‌های ضروری Android
       - name: Install Android SDK packages
