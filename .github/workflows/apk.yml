@@ -87,7 +87,7 @@ jobs:
           java -version
           adb version
           test -d "$ANDROID_HOME/platforms/android-37.0"
-test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
           test -d "$ANDROID_HOME/build-tools/37.0.0"
           test -d "$ANDROID_HOME/ndk/28.2.13676358"
 
