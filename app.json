@@ -19,7 +19,8 @@
       "apiBaseUrl": "https://zomorodegg.com"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-font"
     ]
   }
 }
