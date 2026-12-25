@@ -1,40 +1,180 @@
-name: Build Android APK
+
+name: Zomorod Android APK
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: zomorod-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  apk:
-    name: Build standalone Android APK
+  build:
+    name: Build Zomorod Standalone APK
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    env:
+      NODE_ENV: production
+      EXPO_NO_TELEMETRY: "1"
+      ANDROID_NDK_VERSION: "28.2.13676358"
+
     steps:
-      - name: Checkout source
+      # 1. دریافت سورس
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      # 2. نصب Node.js
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22.13.0'
+          node-version: "22.13.0"
 
-      - name: Set up Java
+      # 3. نصب Java
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
+      # 4. آماده‌سازی Android SDK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      # 5. نصب بسته‌های ضروری Android
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-37" \
+            "build-tools;37.0.0" \
+            "ndk;28.2.13676358"
+
+      # 6. بررسی محیط
+      - name: Verify build environment
+        run: |
+          node --version
+          npm --version
+          java -version
+          adb version
+          test -d "$ANDROID_HOME/platforms/android-37"
+          test -d "$ANDROID_HOME/build-tools/37.0.0"
+          test -d "$ANDROID_HOME/ndk/28.2.13676358"
+
+      # 7. کش Gradle
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      # 8. نصب وابستگی‌های پروژه
       - name: Install JavaScript dependencies
-        run: npm install --no-audit --no-fund
+        run: |
+          npm install --no-audit --no-fund
 
-      - name: Align native dependencies with Expo SDK
-        run: npx expo install react react-native react-native-safe-area-context @react-native-async-storage/async-storage expo-secure-store
+      # 9. هماهنگ‌سازی نسخه‌های Expo و React Native
+      - name: Align Expo dependencies
+        run: |
+          npx expo install react react-native react-native-safe-area-context @react-native-async-storage/async-storage expo-secure-store
+          npx expo install --fix
 
-      - name: Check Expo project
-        run: npx expo-doctor
+      # 10. بررسی سلامت پروژه
+      - name: Expo Doctor
+        run: |
+          npx expo-doctor
 
+      # 11. بررسی تنظیمات Expo
+      - name: Validate Expo configuration
+        run: |
+          npx expo config --type public
+
+      # 12. تولید پروژه Native اندروید
       - name: Generate Android project
-        run: npx expo prebuild --platform android --clean
+        run: |
+          npx expo prebuild --platform android --clean
+
+      # 13. بررسی تنظیمات NDK در پروژه
+      - name: Verify Android project
+        run: |
+          test -f android/gradlew
+          grep -R "28.2.13676358" android || true
+          chmod +x android/gradlew
+
+      # 14. ساخت APK مستقل Release
+      - name: Build standalone Release APK
+        working-directory: android
+        run: |
+          ./gradlew \
+            --no-daemon \
+            --max-workers=2 \
+            --stacktrace \
+            :app:assembleRelease
+
+      # 15. بررسی فایل APK
+      - name: Verify APK output
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+
+          if [ ! -s "$APK" ]; then
+            echo "ERROR: APK file was not generated."
+            exit 1
+          fi
+
+          echo "APK generated successfully."
+          ls -lh "$APK"
+
+      # 16. بررسی وجود JavaScript Bundle
+      - name: Verify embedded JavaScript bundle
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+
+          unzip -l "$APK" > apk-content.txt
+
+          if ! grep -F "assets/index.android.bundle" apk-content.txt; then
+            echo "ERROR: JavaScript bundle is missing."
+            exit 1
+          fi
+
+          echo "JavaScript bundle found."
+
+      # 17. بررسی امضای APK
+      - name: Verify APK signature
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$APK"
+
+      # 18. اطلاعات فایل
+      - name: Generate build information
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+
+          echo "Build: $GITHUB_RUN_NUMBER" > build-info.txt
+          echo "Commit: $GITHUB_SHA" >> build-info.txt
+          echo "Version: 1.0.1" >> build-info.txt
+          echo "Package: com.zomorodegg.app" >> build-info.txt
+          sha256sum "$APK" >> build-info.txt
+
+      # 19. تحویل APK
+      - name: Upload standalone APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zomorod-android-release-apk
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            build-info.txt
+          if-no-files-found: error
+          retention-days: 30
